@@ -12,42 +12,32 @@ Calendario web para que Andrea y Lorena se repartan el cuidado de los perros de 
 - **Días pasados:** quedan cerrados. Para corregir uno se envía una apelación y la otra tiene que aceptarla.
 - **Historial:** todo queda registrado con fecha, hora y comentario. Se agrega, pero no se edita ni se borra.
 
-## 1. Publicarla en GitHub Pages
+## Publicarla
 
-1. En este repositorio: **Settings > Pages**.
-2. En **Source** elige **Deploy from a branch**, rama **main**, carpeta **/ (root)**, y guarda.
-3. En unos minutos abre en `https://leonix97.github.io/AppPerros/`.
+1. En este repositorio: **Settings > Pages**, rama **main**, carpeta **/ (root)**, y guarda.
+2. En unos minutos abre en `https://leonix97.github.io/AppPerros/`.
+3. Toca **Crear el calendario de la casa**. Hazlo una sola vez y en un solo celular.
+4. Entra, toca tu nombre arriba a la izquierda, elige **Compartir el enlace** y mándalo a la familia. El mismo sirve para todos.
+5. Andrea y Lorena entran con su clave. Los demás, como **Invitado**.
 
-En este punto la app ya funciona, pero en **modo prueba**: guarda solo en el celular donde se usa.
+## Sincronización sin base de datos
 
-## 2. Conectar Firebase para que todas vean lo mismo
+- Cada celular guarda una copia completa del historial.
+- Con la app abierta en dos celulares a la vez, se conectan directamente (WebRTC, como en Cartas) y los cambios llegan al instante.
+- Al abrir la app o tocar **Pedir cambios**, cada celular recibe lo que le falta.
+- Un invitado también sirve de puente: recibe el cambio de una y se lo pasa a la otra cuando se conecte.
+- Un cambio dice **Falta que le llegue a...** hasta que el celular de la otra confirma que lo recibió.
+- Si no coinciden con la app abierta, **Mandar por WhatsApp** envía los cambios dentro de un enlace. Al abrirlo se agregan.
+- En iPhone, si la app está en la pantalla de inicio, usa **Pegar un enlace**: Safari y la app instalada guardan datos por separado.
 
-1. Entra a [console.firebase.google.com](https://console.firebase.google.com) y crea un proyecto. Alcanza el plan gratuito y no hace falta Google Analytics.
-2. Abre **Firestore Database**, crea la base de datos en **modo producción** y elige una ubicación.
-3. En la pestaña **Reglas**, borra lo que haya, pega todo el contenido de [`firestore.rules`](firestore.rules) y toca **Publicar**.
-4. En **Configuración del proyecto > Tus apps**, agrega una app **Web** (`</>`). No marques Hosting.
-5. Firebase muestra un bloque `firebaseConfig`. Copia sus valores a [`config.js`](config.js) y guarda el cambio en `main`.
-
-## 3. Compartirla con la familia
-
-1. Abre la app y toca **Crear el calendario de la casa**. Hazlo una sola vez.
-2. Entra, toca tu nombre arriba a la izquierda y elige **Compartir el enlace**. El mismo enlace sirve para todos.
-3. Andrea y Lorena entran con su clave. Los demás entran como **Invitado**.
-4. Para tenerla como app: menú del navegador > **Agregar a pantalla de inicio**. En iPhone puede pedir el código de la casa la primera vez.
-
-## Sincronización
-
-- Todo se guarda primero en el celular, así que funciona sin internet.
-- Lo que aún no llegó a internet aparece como **Falta cargar** en el calendario, el historial y el botón de arriba.
-- Si un cambio se cargó más tarde de lo que se hizo, el historial muestra las dos horas.
-- El botón de arriba sincroniza, lista lo pendiente y muestra la última conexión de cada una.
-- Con la app cerrada no se envía nada: hay que abrirla con internet.
+PeerJS (servidor público y gratuito) solo presenta a los celulares; los turnos no se guardan ahí. Hace falta internet para encontrarse. Si no logran conectarse con datos móviles, prueba con el mismo Wi-Fi o por WhatsApp.
 
 ## Seguridad
 
-- Quien tenga el enlace puede ver el calendario. No lo publiques ni lo subas a este repositorio.
-- Las claves evitan confusiones y que una entre como la otra, pero son de 4 números y se comprueban en el celular: alguien con conocimientos técnicos podría saltárselas.
-- Las reglas de Firebase sí impiden borrar o cambiar el historial.
+- Quien tenga el enlace de la casa puede ver el calendario. No lo publiques ni lo subas a este repositorio.
+- Antes de compartir datos, cada celular demuestra que conoce el código de la casa.
+- Las claves son de 4 números y se comprueban en el celular: sirven entre hermanas, no contra alguien con conocimientos técnicos.
+- Si se borran los datos del navegador, la copia vuelve al conectarse con otro celular de la casa.
 
 ## Archivos
 
@@ -55,8 +45,8 @@ En este punto la app ya funciona, pero en **modo prueba**: guarda solo en el cel
 | --- | --- |
 | `index.html`, `estilos.css`, `dibujos.js` | Página, colores e ilustraciones |
 | `app.js` | Turnos, croquetas, pedidos e historial |
-| `config.js` | Tu Firebase, la fecha de inicio y las claves cifradas |
-| `datos.js` | Guarda y lee los datos |
-| `firebase-lib.js` | Librería de Firebase 13.5.1 (Apache 2.0), sin modificar |
-| `firestore.rules` | Reglas para pegar en Firebase |
+| `config.js` | Fecha de inicio y claves cifradas |
+| `datos.js` | Guarda el historial y junta las copias |
+| `red.js` | Conexión directa entre celulares |
+| `peerjs.js` | Librería PeerJS 1.5.5 (MIT) |
 | `sw.js`, `manifest.json`, `icono-*.png` | Permiten instalarla y abrirla sin internet |

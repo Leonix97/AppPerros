@@ -1,15 +1,3 @@
-// Pega aquí la configuración de TU proyecto de Firebase (pasos en el README).
-// Estos datos no son contraseñas: es normal que queden visibles en el repositorio.
-// Mientras projectId esté vacío, la app funciona en modo prueba y guarda solo en este celular.
-window.FIREBASE = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
-};
-
 // Fecha en que empiezan los turnos (año-mes-día). Las semanas van de domingo a sábado.
 window.INICIO = "2027-01-10";
 
