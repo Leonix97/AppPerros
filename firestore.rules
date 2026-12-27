@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Solo entra quien conoce el código largo de la casa.
+    // Nadie puede pedir la lista de casas: todo lo demás queda cerrado.
+    match /casas/{casa}/{coleccion}/{id} {
+      allow read, write: if casa.size() >= 16
+        && coleccion in ['members', 'pets', 'acts', 'blocks', 'days'];
+    }
+  }
+}
