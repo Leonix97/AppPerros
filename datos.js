@@ -1,5 +1,5 @@
-// Guarda y lee la agenda. Con Firebase configurado, todos ven lo mismo al instante.
-// Sin Firebase, usa la memoria de este celular (modo prueba).
+// Guarda y lee el historial. Todo queda primero en el celular; con Firebase se comparte.
+// Cada cambio es un "evento" que se agrega y nunca se edita ni se borra.
 window.Datos = (() => {
   const cfg = window.FIREBASE || {};
   const prueba = !cfg.projectId;
@@ -8,71 +8,46 @@ window.Datos = (() => {
     s.src = src; s.onload = ok; s.onerror = () => no(new Error('No cargó ' + src));
     document.head.append(s);
   });
-  // Sin internet, Firestore guarda en cola y no responde: no hacemos esperar a la pantalla.
+  // Sin internet Firestore deja el cambio en cola y no responde: no hacemos esperar a la pantalla.
   const pronto = p => Promise.race([p, new Promise(ok => setTimeout(ok, 2500))]);
 
-  async function firebase(casa) {
+  async function firebase(casa, rechazado) {
     if (!window.FB) await cargar('firebase-lib.js');
     const F = window.FB, app = F.initializeApp(cfg);
     const fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
-    const ruta = p => 'casas/' + casa + '/' + p;
-    const consulta = q => ({
-      where: (c, op, v) => consulta(F.query(q, F.where(c, op, v))),
-      onSnapshot: (ok, mal) => F.onSnapshot(q, { includeMetadataChanges: true }, ok, mal)
-    });
+    const col = c => F.collection(fs, 'casas/' + casa + '/' + c);
+    const ms = x => x && x.toMillis ? x.toMillis() : null;
+    const guardar = (c, id, d) => {
+      const p = F.setDoc(F.doc(col(c), id), { ...d, srv: F.serverTimestamp() });
+      p.catch(rechazado);
+      return pronto(p);
+    };
     return {
-      // Envía lo guardado en el celular y trae del servidor lo que cambiaron los demás.
-      sync: desde => Promise.race([
-        F.waitForPendingWrites(fs).then(() => Promise.all(['members', 'pets', 'acts', 'blocks', 'days'].map(c => {
-          const q = F.collection(fs, ruta(c));
-          return F.getDocsFromServer(c === 'days' ? F.query(q, F.where('date', '>=', desde)) : q);
-        }))),
+      eventos: (ok, mal) => F.onSnapshot(col('eventos'), { includeMetadataChanges: true }, s => ok(
+        s.docs.map(d => { const x = d.data(); return { ...x, id: d.id, srv: ms(x.srv), pend: d.metadata.hasPendingWrites }; }),
+        s.metadata.fromCache), mal),
+      estado: ok => F.onSnapshot(col('estado'), s => { const o = {}; s.docs.forEach(d => { o[d.id] = ms(d.data().srv); }); ok(o); }, () => {}),
+      crear: (id, e) => guardar('eventos', id, e),
+      latido: quien => guardar('estado', quien, {}),
+      // Envía lo pendiente y confirma con el servidor lo de los últimos días.
+      sync: () => Promise.race([
+        F.waitForPendingWrites(fs).then(() => F.getDocsFromServer(F.query(col('eventos'), F.where('at', '>=', Date.now() - 2592e5)))),
         new Promise((_, no) => setTimeout(() => no({ code: 'unavailable' }), 12000))
-      ]),
-      collection: c => consulta(F.collection(fs, ruta(c))),
-      doc: p => {
-        const r = F.doc(fs, ruta(p));
-        return {
-          set: d => pronto(F.setDoc(r, d)),
-          merge: d => pronto(F.setDoc(r, d, { merge: true })),
-          delete: () => pronto(F.deleteDoc(r))
-        };
-      }
+      ])
     };
   }
 
-  function local(casa) {
-    const K = 'perritos-datos-' + casa, oyentes = [];
-    const leer = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } };
-    const avisar = () => { const t = leer(); oyentes.forEach(f => f(t)); };
-    const guardar = t => { localStorage.setItem(K, JSON.stringify(t)); avisar(); };
-    const mezclar = (a, b) => {
-      for (const k in b) {
-        const v = b[k];
-        a[k] = v && typeof v === 'object' && !Array.isArray(v) ? mezclar(a[k] && typeof a[k] === 'object' ? a[k] : {}, v) : v;
-      }
-      return a;
-    };
+  function local() {
+    const K = 'perritos-v2'; let oir = () => {};
+    const leer = () => { try { return JSON.parse(localStorage.getItem(K)) || []; } catch { return []; } };
+    const avisar = () => oir(leer().map(e => ({ ...e, srv: null, pend: true })), false);
     addEventListener('storage', e => { if (e.key === K) avisar(); });
-    const consulta = (c, filtros) => ({
-      where: (campo, op, v) => consulta(c, [...filtros, x => op !== '>=' || x[campo] >= v]),
-      onSnapshot(ok) {
-        const f = t => ok({
-          metadata: { fromCache: false },
-          docs: Object.keys(t).filter(p => p.startsWith(c + '/') && filtros.every(g => g(t[p])))
-            .map(p => ({ id: p.slice(c.length + 1), data: () => t[p] }))
-        });
-        oyentes.push(f); setTimeout(() => f(leer()));
-      }
-    });
     return {
-      collection: c => consulta(c, []),
-      doc: p => ({
-        async set(d) { const t = leer(); t[p] = d; guardar(t); },
-        async merge(d) { const t = leer(); t[p] = mezclar(t[p] || {}, d); guardar(t); },
-        async delete() { const t = leer(); delete t[p]; guardar(t); }
-      })
+      eventos(ok) { oir = ok; setTimeout(avisar); },
+      estado() {},
+      async crear(id, e) { localStorage.setItem(K, JSON.stringify([...leer(), { ...e, id }])); avisar(); },
+      async latido() {}
     };
   }
-  return { prueba, conectar: async casa => prueba ? local(casa) : firebase(casa) };
+  return { prueba, conectar: async (casa, rechazado) => prueba ? local() : firebase(casa, rechazado) };
 })();
