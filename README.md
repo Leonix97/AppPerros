@@ -24,6 +24,13 @@ En este punto la app ya funciona, pero en **modo prueba**: guarda solo en el cel
 2. En **Casa > Compartir**, manda el **Enlace para mis hermanas** y el **Enlace para mamá, solo ver**.
 3. Para tenerla como app: menú del navegador > **Agregar a pantalla de inicio**. En iPhone puede pedir el código la primera vez; está en **Casa > Compartir**.
 
+## Cómo se guardan los datos
+
+- Todo se guarda primero en el celular, así que la app funciona sin internet.
+- Con internet, los cambios se envían y llegan solos. Además se revisa cada 10 minutos con la app abierta y al recuperar la señal.
+- El botón **Sincronizar** lo hace en el momento y muestra cuándo fue la última vez o si quedan cambios por enviar.
+- Para enviar los cambios pendientes hay que abrir la app con internet: cerrada no sincroniza.
+
 ## Seguridad
 
 - No hay contraseñas. **Quien tenga el enlace o el código puede ver y cambiar la agenda.** No lo publiques ni lo subas a este repositorio.

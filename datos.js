@@ -21,6 +21,14 @@ window.Datos = (() => {
       onSnapshot: (ok, mal) => F.onSnapshot(q, { includeMetadataChanges: true }, ok, mal)
     });
     return {
+      // Envía lo guardado en el celular y trae del servidor lo que cambiaron los demás.
+      sync: desde => Promise.race([
+        F.waitForPendingWrites(fs).then(() => Promise.all(['members', 'pets', 'acts', 'blocks', 'days'].map(c => {
+          const q = F.collection(fs, ruta(c));
+          return F.getDocsFromServer(c === 'days' ? F.query(q, F.where('date', '>=', desde)) : q);
+        }))),
+        new Promise((_, no) => setTimeout(() => no({ code: 'unavailable' }), 12000))
+      ]),
       collection: c => consulta(F.collection(fs, ruta(c))),
       doc: p => {
         const r = F.doc(fs, ruta(p));
